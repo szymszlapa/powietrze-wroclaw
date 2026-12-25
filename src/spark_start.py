@@ -51,4 +51,18 @@ wynik_zad1 = (
             F.round(F.avg("wartosc"),1).alias("srednia"))
 )
 wynik_zad1.show(truncate=False)
+
+wynik_zad2 = (
+    pomiary
+    .withColumn("dzien", F.to_date("czas"))
+    .withColumn("wskaznik", F.split("stanowisko", "-")[1])
+    .filter((F.col("wskaznik") == "PM10") & (F.col("stacja").contains("Wiśniowa")))
+    .groupBy("stacja", "dzien")
+    .agg(F.count("*").alias("Liczba pomiarow"),
+         F.round(F.avg("wartosc"),1).alias("srednia"))
+    .filter((F.col("Liczba pomiarow") >= 18) & (F.col("srednia") > 50))
+    .orderBy(F.col("srednia").desc())
+)
+wynik_zad2.show(truncate=False)
+
 spark.stop()
