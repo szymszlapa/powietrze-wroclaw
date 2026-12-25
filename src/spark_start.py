@@ -52,17 +52,25 @@ wynik_zad1 = (
 )
 wynik_zad1.show(truncate=False)
 
-wynik_zad2 = (
+ogolne_zad2 = (
     pomiary
     .withColumn("dzien", F.to_date("czas"))
     .withColumn("wskaznik", F.split("stanowisko", "-")[1])
-    .filter((F.col("wskaznik") == "PM10") & (F.col("stacja").contains("Wiśniowa")))
+    .filter(F.col("wskaznik") == "PM10")
     .groupBy("stacja", "dzien")
     .agg(F.count("*").alias("Liczba pomiarow"),
-         F.round(F.avg("wartosc"),1).alias("srednia"))
-    .filter((F.col("Liczba pomiarow") >= 18) & (F.col("srednia") > 50))
-    .orderBy(F.col("srednia").desc())
+         F.avg("wartosc").alias("srednia"))
+    .filter(F.col("srednia") > 50)
 )
-wynik_zad2.show(truncate=False)
+wisniowa_zad2 = ogolne_zad2.filter((F.col("stacja").contains("Wiśniowa")) & (F.col("Liczba pomiarow") >= 18))
+conrada_zad2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada"))
 
+wynik_zad2_1 = wisniowa_zad2.union(conrada_zad2).orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
+wynik_zad2_1.show(30, truncate = False)
+print(wynik_zad2_1.count())
+
+wynik_zad2_2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada") | (F.col("Liczba pomiarow") >= 18))
+wynik_zad2_2 = wynik_zad2_2.orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
+wynik_zad2_2.show(30, truncate = False)
+print(wynik_zad2_2.count())
 spark.stop()
