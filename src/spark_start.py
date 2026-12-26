@@ -187,8 +187,10 @@ zadania = {
     "zad6": zad6
 }
 
-nazwa = sys.argv[1]
-funkcja = zadania[nazwa]
-funkcja()
-
+if len(sys.argv) < 2 or sys.argv[1] not in zadania:
+    print("Podaj zadanie po spacji:", ", ".join(zadania))
+else:
+    nazwa = sys.argv[1]
+    funkcja = zadania[nazwa]
+    funkcja()
 spark.stop()
