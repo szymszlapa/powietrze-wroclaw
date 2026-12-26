@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
+from pyspark.sql.window import Window 
 
 # Spark ma uzywac tego samego Pythona, ktorym uruchomiono skrypt
 os.environ["PYSPARK_PYTHON"] = sys.executable
@@ -39,7 +40,7 @@ wynik = (
     .groupBy("stacja")                         # GROUP BY
     .agg(F.max("wartosc").alias("maksimum"))   # MAX(...) AS maksimum
 )
-wynik.show(truncate=False)                     # wypisz na ekran
+# wynik.show(truncate=False)                     # wypisz na ekran
 
 wynik_zad1 = (
     pomiary
@@ -51,7 +52,7 @@ wynik_zad1 = (
             F.round(F.avg("wartosc"),1).alias("srednia"))
 )
 print("ZADANIE 1")
-wynik_zad1.show(truncate=False)
+# wynik_zad1.show(truncate=False)
 
 ogolne_zad2 = (
     pomiary
@@ -64,17 +65,17 @@ ogolne_zad2 = (
     .filter(F.col("srednia") > 50)
 )
 wisniowa_zad2 = ogolne_zad2.filter((F.col("stacja").contains("Wiśniowa")) & (F.col("Liczba pomiarow") >= 18))
-conrada_zad2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada"))
+# conrada_zad2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada"))
 
-wynik_zad2_1 = wisniowa_zad2.union(conrada_zad2).orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
+# wynik_zad2_1 = wisniowa_zad2.union(conrada_zad2).orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
 print("ZAD2_1")
-wynik_zad2_1.show(30, truncate = False)
-print(wynik_zad2_1.count())
+# wynik_zad2_1.show(30, truncate = False)
+# print(wynik_zad2_1.count())
 
 wynik_zad2_2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada") | (F.col("Liczba pomiarow") >= 18))
 wynik_zad2_2 = wynik_zad2_2.orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
 print("ZAD2_2")
-wynik_zad2_2.show(30, truncate = False)
+# wynik_zad2_2.show(30, truncate = False)
 print(wynik_zad2_2.count())
 
 print("Surowe dane pogody")
@@ -93,12 +94,12 @@ pogoda = (
     .withColumn("czas", F.concat(F.regexp_replace("czas", "T", " "), F.lit(":00")))
 )
 pogoda.show(5, truncate=False)
-print(pogoda.count())
+# print(pogoda.count())
 
 print("Pomiary z pogoda")
 polaczone = pomiary.join(pogoda, on= "czas", how="inner")
 polaczone.show(5, truncate=False)
-print(polaczone.count())
+# print(polaczone.count())
 
 print("ZADANIE 3")
 wynik_zad3 = (
@@ -119,7 +120,7 @@ wynik_zad3 = (
     .withColumn("srednia", F.round("srednia",1))
     .orderBy("predkosc_wiatru")
 )
-wynik_zad3.show(truncate=False)
+# wynik_zad3.show(truncate=False)
 
 
 print("ZADANIE 4")
@@ -137,5 +138,40 @@ wynik_zad4 = (
     .withColumn("srednia", F.round("srednia",1))
     .orderBy("miesiac","przedzial_temperatury")
 )
-wynik_zad4.show(truncate=False)
+# wynik_zad4.show(truncate=False)
+
+print("ZADANIE 5")
+okno_5 = Window.partitionBy("stacja", F.substring("dzien",1,7)).orderBy(F.col("srednia").desc())
+wynik_zad5 = (
+    pomiary
+    .withColumn("dzien", F.substring("czas",1,10))
+    .filter(F.split("stanowisko","-")[1] == "PM2.5")
+    .groupBy("stacja", "dzien")
+    .agg(F.avg("wartosc").alias("srednia"))
+    .withColumn("ranking", F.row_number().over(okno_5))
+    .filter(F.col("ranking") <= 3)
+    .orderBy("stacja", F.substring("dzien",1,7), "ranking")
+    .withColumn("srednia", F.round("srednia",1))
+)
+wynik_zad5.show(80, truncate=False)
+print(wynik_zad5.count())
+
+okno_6 = Window.partitionBy("stacja").orderBy("czas").rowsBetween(-23,0)
+okno_6h = Window.partitionBy("stacja").orderBy(F.unix_timestamp("czas")).rangeBetween(-23*3600, 0)
+
+wynik_zad6 = (
+    pomiary
+    .withColumn("wskaznik",F.split("stanowisko","-")[1])
+    .filter((F.col("wskaznik") == "PM10") & F.col("stacja").contains("Wiśniowa"))
+    .withColumn("srednia",F.avg("wartosc").over(okno_6))
+    .withColumn("srednia_godzinna",F.avg("wartosc").over(okno_6h))
+    .orderBy("stacja", "czas")
+    .withColumn("srednia", F.round("srednia", 1))
+    .withColumn("srednia_godzinna", F.round("srednia_godzinna", 1))
+)
+wynik_zad6.show(truncate=False)
+print(wynik_zad6.count())
+
+
+
 spark.stop()
