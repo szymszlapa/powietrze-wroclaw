@@ -50,6 +50,7 @@ wynik_zad1 = (
             F.max("czas").alias("Max czas"),
             F.round(F.avg("wartosc"),1).alias("srednia"))
 )
+print("ZADANIE 1")
 wynik_zad1.show(truncate=False)
 
 ogolne_zad2 = (
@@ -66,11 +67,75 @@ wisniowa_zad2 = ogolne_zad2.filter((F.col("stacja").contains("Wiśniowa")) & (F.
 conrada_zad2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada"))
 
 wynik_zad2_1 = wisniowa_zad2.union(conrada_zad2).orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
+print("ZAD2_1")
 wynik_zad2_1.show(30, truncate = False)
 print(wynik_zad2_1.count())
 
 wynik_zad2_2 = ogolne_zad2.filter(F.col("stacja").contains("Conrada") | (F.col("Liczba pomiarow") >= 18))
 wynik_zad2_2 = wynik_zad2_2.orderBy(F.col("srednia").desc()).withColumn("srednia", F.round("srednia",1))
+print("ZAD2_2")
 wynik_zad2_2.show(30, truncate = False)
 print(wynik_zad2_2.count())
+
+print("Surowe dane pogody")
+pogoda_surowa = spark.read.option("multiLine", True).json("data/raw/pogoda.json")
+pogoda_surowa.printSchema()
+
+print("Ustrukturyzowana pogoda")
+pogoda = (
+    pogoda_surowa
+    .select(F.explode(F.arrays_zip("hourly.time", "hourly.temperature_2m","hourly.wind_speed_10m")).alias("p"))
+    .select(
+        F.col("p.time").alias("czas"),
+        F.col("p.temperature_2m").alias("temperatura"),
+        F.col("p.wind_speed_10m").alias("wiatr")
+    )
+    .withColumn("czas", F.concat(F.regexp_replace("czas", "T", " "), F.lit(":00")))
+)
+pogoda.show(5, truncate=False)
+print(pogoda.count())
+
+print("Pomiary z pogoda")
+polaczone = pomiary.join(pogoda, on= "czas", how="inner")
+polaczone.show(5, truncate=False)
+print(polaczone.count())
+
+print("ZADANIE 3")
+wynik_zad3 = (
+    polaczone
+    .withColumn("wskaznik", F.split("stanowisko", "-")[1])
+    .filter(F.col("wskaznik") == "PM2.5")
+    .withColumn("predkosc_wiatru",
+                F.when(F.col("wiatr") < 5, "1: <5")
+                .when(F.col("wiatr") < 10, "2: 5-10")
+                .when(F.col("wiatr") < 20, "3: 10-20")
+                .when(F.col("wiatr") >= 20, "4: >=20")
+                .otherwise("Wrong data"))
+    .groupBy("predkosc_wiatru")
+    .agg(
+        F.count("*").alias("liczba_pomiarow"),
+        F.avg("wartosc").alias("srednia")
+    )
+    .withColumn("srednia", F.round("srednia",1))
+    .orderBy("predkosc_wiatru")
+)
+wynik_zad3.show(truncate=False)
+
+
+print("ZADANIE 4")
+wynik_zad4 = (
+    polaczone
+    .withColumn("miesiac", F.substring("czas", 1, 7))
+    .withColumn("przedzial_temperatury",
+                F.when(F.col("temperatura") < 5, "1: <5")
+                .when(F.col("temperatura") >= 5, "2: >=5")
+                .otherwise("Wrong data"))
+    .withColumn("wskaznik", F.split("stanowisko", "-")[1])
+    .filter(F.col("wskaznik") == "PM2.5")
+    .groupBy("miesiac", "przedzial_temperatury")
+    .agg(F.avg("wartosc").alias("srednia"))
+    .withColumn("srednia", F.round("srednia",1))
+    .orderBy("miesiac","przedzial_temperatury")
+)
+wynik_zad4.show(truncate=False)
 spark.stop()
