@@ -9,7 +9,7 @@ Projekt do nauki inżynierii danych. Pytanie: jak pogoda wpływa na smog?
 ## Etapy
 - [x] 0. Start: repozytorium i GitHub
 - [x] 1. SQL
-- [ ] 2. Spark / PySpark lokalnie
+- [x] 2. Spark / PySpark lokalnie
 - [ ] 3. Databricks, Delta Lake
 - [ ] 4. Microsoft Fabric
 - [ ] 5. Azure
