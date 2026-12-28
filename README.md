@@ -19,5 +19,7 @@ Projekt do nauki inżynierii danych. Pytanie: jak pogoda wpływa na smog?
     python src/pobierz.py    # ok. 1 h z powodu limitu zapytań GIOŚ
     python src/zaladuj.py
     python src/sql.py sql/zad1.sql
+    python src/do_parquet.py          # JSON -> Parquet, wystarczy raz
+    python src/spark_start.py zad1    # zadania od zad1 do zad6
 
-Wymaga Pythona 3.11+ i pakietu `certifi`.
+Wymaga Pythona 3.11+, Javy 17+ oraz pakietów `certifi` i `pyspark`.
