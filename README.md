@@ -13,7 +13,7 @@ Dane godzinowe z dwóch stacji, od 1 grudnia 2025 do 30 listopada 2026.
 ```mermaid
 xychart-beta
     title "Średnie PM2.5 a prędkość wiatru"
-    x-axis "wiatr, km/h" ["<5", "5-10", "10-20", ">=20"]
+    x-axis "wiatr, km/h" ["do 5", "5-10", "10-20", "od 20"]
     y-axis "PM2.5, µg/m³" 0 --> 25
     bar [22.2, 20.8, 17.0, 9.4]
 ```
